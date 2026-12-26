@@ -1,18 +1,13 @@
 package xraybridge
 
-// On-demand registration of the Xray-core components this bridge needs.
-// Deliberately not main/distro/all: that pulls in Trojan/WireGuard/Hysteria,
-// DNS, metrics, commander and every command line tool.
-//
-// main/json imports infra/conf, which in turn registers the full JSON config
-// surface (trojan/wireguard/hysteria among them). Trimming that would mean
-// hand-building protobuf configs; not worth it here.
+// Explicit references to the Xray-core components this bridge uses.
+// Starting with Xray-core v26.12.x, core registers its built-in JSON loader
+// and transports (including raw, replacing the removed tcp/udp packages)
+// directly inside github.com/xtls/xray-core/core.
 import (
 	_ "github.com/xtls/xray-core/app/dispatcher"
 	_ "github.com/xtls/xray-core/app/proxyman/inbound"
 	_ "github.com/xtls/xray-core/app/proxyman/outbound"
-
-	_ "github.com/xtls/xray-core/main/json"
 
 	_ "github.com/xtls/xray-core/proxy/shadowsocks"
 	_ "github.com/xtls/xray-core/proxy/shadowsocks_2022"
@@ -20,9 +15,8 @@ import (
 	_ "github.com/xtls/xray-core/proxy/vless/outbound"
 	_ "github.com/xtls/xray-core/proxy/vmess/outbound"
 
+	_ "github.com/xtls/xray-core/transport/internet/raw"
 	_ "github.com/xtls/xray-core/transport/internet/reality"
-	_ "github.com/xtls/xray-core/transport/internet/tcp"
 	_ "github.com/xtls/xray-core/transport/internet/tls"
-	_ "github.com/xtls/xray-core/transport/internet/udp"
 	_ "github.com/xtls/xray-core/transport/internet/websocket"
 )

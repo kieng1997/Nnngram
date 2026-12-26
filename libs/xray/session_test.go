@@ -296,7 +296,7 @@ func TestTwoSessionsAndClose(t *testing.T) {
 }
 
 func TestVersion(t *testing.T) {
-	if v := Version(); v != "26.11.9" {
+	if v := Version(); v != "26.12.22" {
 		t.Fatalf("unexpected version: %s", v)
 	}
 }

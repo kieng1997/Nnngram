@@ -42,12 +42,10 @@ func buildOutbound(p *Profile) (map[string]any, error) {
 		return map[string]any{
 			"protocol": "shadowsocks",
 			"settings": map[string]any{
-				"servers": []any{map[string]any{
-					"address":  p.address,
-					"port":     p.port,
-					"method":   p.method,
-					"password": p.password,
-				}},
+				"address":  p.address,
+				"port":     p.port,
+				"method":   p.method,
+				"password": p.password,
 			},
 			"streamSettings": map[string]any{"network": "tcp"},
 			"tag":            "nnn-proxy",
@@ -77,15 +75,10 @@ func buildOutbound(p *Profile) (map[string]any, error) {
 		return map[string]any{
 			"protocol": "vmess",
 			"settings": map[string]any{
-				"vnext": []any{map[string]any{
-					"address": p.address,
-					"port":    p.port,
-					"users": []any{map[string]any{
-						"id":       p.uuid,
-						"alterId":  0,
-						"security": p.security,
-					}},
-				}},
+				"address":  p.address,
+				"port":     p.port,
+				"id":       p.uuid,
+				"security": p.security,
 			},
 			"streamSettings": stream,
 			"tag":            "nnn-proxy",
@@ -99,9 +92,14 @@ func buildOutbound(p *Profile) (map[string]any, error) {
 			}
 			stream["wsSettings"] = ws
 		}
-		user := map[string]any{"id": p.uuid, "encryption": "none"}
+		settings := map[string]any{
+			"address":    p.address,
+			"port":       p.port,
+			"id":         p.uuid,
+			"encryption": "none",
+		}
 		if p.flow != "" {
-			user["flow"] = p.flow
+			settings["flow"] = p.flow
 		}
 		switch {
 		case p.reality:
@@ -133,14 +131,8 @@ func buildOutbound(p *Profile) (map[string]any, error) {
 			stream["security"] = "none"
 		}
 		return map[string]any{
-			"protocol": "vless",
-			"settings": map[string]any{
-				"vnext": []any{map[string]any{
-					"address": p.address,
-					"port":    p.port,
-					"users":   []any{user},
-				}},
-			},
+			"protocol":       "vless",
+			"settings":       settings,
 			"streamSettings": stream,
 			"tag":            "nnn-proxy",
 		}, nil
