@@ -31,8 +31,6 @@ import org.telegram.tasks.localization.GenerateLocalizationUtilsJavaTask
 
 plugins {
     id("com.android.application")
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.triplet.play)
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.serialization)
     alias(libs.plugins.ksp)
@@ -153,10 +151,12 @@ val nnngramBuildArgs: String = localProperties.getProperty("NNNGRAM_BUILD_ARGS")
 
 dependencies {
     implementation(libs.core.ktx)
+    implementation("androidx.collection:collection:1.4.2")
     implementation(libs.palette.ktx)
     implementation(libs.exifinterface)
     implementation(libs.dynamicanimation)
     implementation(libs.interpolator)
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.0.0")
     implementation(libs.fragment)
     implementation(libs.sharetarget)
     implementation(libs.biometric)
@@ -221,12 +221,16 @@ dependencies {
     // :TMessagesProj:buildXrayBridge (gomobile bind, arm64 only).
     implementation(files(rootProject.layout.projectDirectory.file(XRAY_AAR)).builtBy(buildXrayBridge))
 
-    api(project(":TMessagesProj_Modules:media3:media-lib-exoplayer"))
-    api(project(":TMessagesProj_Modules:media3:media-lib-exoplayer-dash"))
-    api(project(":TMessagesProj_Modules:media3:media-lib-exoplayer-hls"))
-    api(project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg"))
-    api(project(":TMessagesProj_Modules:media3:media-lib-session"))
-    api(project(":jlatexmath"))
+    // Built from TMessagesProj_Modules/media (included build, see settings.gradle.kts).
+    val media3Version = "1.11.1"
+    api("androidx.media3:media3-exoplayer:$media3Version")
+    api("androidx.media3:media3-exoplayer-dash:$media3Version")
+    api("androidx.media3:media3-exoplayer-hls:$media3Version")
+    api("androidx.media3:media3-decoder-ffmpeg:$media3Version")
+    api("androidx.media3:media3-session:$media3Version")
+    api(project(":TMessagesProj_Modules:jlatexmath"))
+    api(project(":TMessagesProj_Modules:webrtc"))
+    testImplementation("junit:junit:4.13.2")
 }
 
 android {
@@ -244,19 +248,6 @@ android {
                     applicationId = id
                 }
             }
-        }
-    }
-
-    androidComponents {
-        onVariants { variant ->
-            val suffix = variant.name.replaceFirstChar { it.uppercase() }
-            val identityRes = tasks.register<GenerateIdentityResTask>("generate${suffix}IdentityRes") {
-                applicationId.set(variant.applicationId)
-                appLabel.set(variant.applicationId.map { appLabelFor(it) })
-                templates.set(layout.projectDirectory.dir("identity/xml"))
-                outputDir.set(layout.buildDirectory.dir("generated/identityRes/${variant.name}/res"))
-            }
-            variant.sources.res?.addGeneratedSourceDirectory(identityRes, GenerateIdentityResTask::outputDir)
         }
     }
 
@@ -375,14 +366,27 @@ android {
             }
         }
     }
+}
 
-    applicationVariants.all {
-        val variantAppLabel = appLabelFor(applicationId)
-        outputs.all {
-            val abi = this.filters.find { it.filterType == FilterConfiguration.FilterType.ABI.name }?.identifier
-            val output = this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            val outputFileName = "${variantAppLabel}-${defaultConfig.versionName}-${abiName[abi]}.apk"
-            output?.outputFileName = outputFileName
+androidComponents {
+    onVariants { variant ->
+        val suffix = variant.name.replaceFirstChar { it.uppercase() }
+        val identityRes = tasks.register<GenerateIdentityResTask>("generate${suffix}IdentityRes") {
+            applicationId.set(variant.applicationId)
+            appLabel.set(variant.applicationId.map { appLabelFor(it) })
+            templates.set(layout.projectDirectory.dir("identity/xml"))
+            outputDir.set(layout.buildDirectory.dir("generated/identityRes/${variant.name}/res"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(identityRes, GenerateIdentityResTask::outputDir)
+
+        variant.outputs.forEach { output ->
+            val abi = output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
+            val outputImpl = output as? com.android.build.api.variant.impl.VariantOutputImpl
+            outputImpl?.outputFileName?.set(
+                variant.applicationId.map { id ->
+                    "${appLabelFor(id)}-${android.defaultConfig.versionName}-${abiName[abi]}.apk"
+                }
+            )
         }
     }
 }

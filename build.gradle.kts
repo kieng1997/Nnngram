@@ -20,8 +20,7 @@
 plugins {
     id("com.android.application") apply false
     id("com.android.library") apply false
-    alias(libs.plugins.kotlin.android) apply false
-    alias(libs.plugins.kotlin.jvm) apply false
+    id("org.jetbrains.kotlin.jvm") apply false
     alias(libs.plugins.serialization) apply false
     alias(libs.plugins.ksp) apply false
     //alias(libs.plugins.rust) apply false
@@ -42,9 +41,9 @@ val androidCompileSdkVersion by extra(36)
 val androidBuildToolsVersion = Version.findBuildToolsVersion()
 val androidCompileNdkVersion = "28.2.13676358"
 
-fun Project.configureBaseExtension() {
-    extensions.findByType(com.android.build.gradle.BaseExtension::class)?.run {
-        compileSdkVersion(androidCompileSdkVersion)
+fun Project.configureApplicationExtension() {
+    extensions.findByType(com.android.build.api.dsl.ApplicationExtension::class)?.run {
+        compileSdk = androidCompileSdkVersion
         ndkVersion = androidCompileNdkVersion
         buildToolsVersion = androidBuildToolsVersion
 
@@ -60,7 +59,26 @@ fun Project.configureBaseExtension() {
             targetCompatibility = Version.java
         }
 
-        packagingOptions.jniLibs.useLegacyPackaging = false
+        packaging.jniLibs.useLegacyPackaging = false
+    }
+}
+
+fun Project.configureLibraryExtension() {
+    extensions.findByType(com.android.build.api.dsl.LibraryExtension::class)?.run {
+        compileSdk = androidCompileSdkVersion
+        ndkVersion = androidCompileNdkVersion
+        buildToolsVersion = androidBuildToolsVersion
+
+        defaultConfig {
+            minSdk = androidMinSdkVersion
+        }
+
+        compileOptions {
+            sourceCompatibility = Version.java
+            targetCompatibility = Version.java
+        }
+
+        packaging.jniLibs.useLegacyPackaging = false
     }
 }
 
@@ -82,31 +100,9 @@ subprojects {
         }
     }
     plugins.withId("com.android.application") {
-        configureBaseExtension()
+        configureApplicationExtension()
     }
     plugins.withId("com.android.library") {
-        configureBaseExtension()
-    }
-
-    // The media3 source modules (TMessagesProj_Modules/media) may still declare their package only
-    // in the manifest; derive the namespace from it before the module's own script runs.
-    if (projectDir.absolutePath.contains("/TMessagesProj_Modules/media/")) {
-        plugins.withId("com.android.library") {
-            extensions.configure<com.android.build.gradle.LibraryExtension>("android") {
-                if (namespace == null) {
-                    val manifestFile = file("src/main/AndroidManifest.xml")
-                    if (manifestFile.exists()) {
-                        val manifestPackage = javax.xml.parsers.DocumentBuilderFactory.newInstance()
-                            .newDocumentBuilder()
-                            .parse(manifestFile)
-                            .documentElement
-                            .getAttribute("package")
-                        if (manifestPackage.isNotEmpty()) {
-                            namespace = manifestPackage
-                        }
-                    }
-                }
-            }
-        }
+        configureLibraryExtension()
     }
 }

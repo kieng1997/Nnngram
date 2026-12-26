@@ -534,4 +534,15 @@
     <string name="FakeApkAnalyzing">Analyzing…</string>
     <string name="FakeApkAnalysisFailed">Analysis failed</string>
     <string name="FakeApkAnalyze">Analyze</string>
+    <!-- Per-call volume controls and the scope of changes to other participants. -->
+    <string name="VoipLocalVolume">Local volume only</string>
+    <string name="VoipLocalVolumeHint">Volume and mute apply only here</string>
+    <string name="VoipAdminVolumeHint">Changes may affect other members</string>
+    <string name="VoipSyncedVolumeHint">Changes are sent to Telegram</string>
+    <string name="VoipResetVolume">Reset volume</string>
+    <string name="hideChannelStarsReaction">Hide channel Star reaction sending</string>
+    <string name="confirmStarsReaction">Confirm before sending Star reactions</string>
+    <string name="starsReactionPremiumRequired">Requires Telegram Premium</string>
+    <string name="confirmSendStarsReactionOne">Send 1 Star reaction?</string>
+    <string name="confirmSendStarsReactionMany">Send %1$d Stars reaction?</string>
 </resources>

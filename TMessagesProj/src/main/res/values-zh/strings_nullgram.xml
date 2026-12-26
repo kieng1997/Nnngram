@@ -529,4 +529,15 @@
     <string name="FakeApkAnalyzing">正在分析…</string>
     <string name="FakeApkAnalysisFailed">分析失败</string>
     <string name="FakeApkAnalyze">分析</string>
+    <!-- Per-call volume controls and the scope of changes to other participants. -->
+    <string name="VoipLocalVolume">仅在本机调音</string>
+    <string name="VoipLocalVolumeHint">调音和静音仅在本机生效</string>
+    <string name="VoipAdminVolumeHint">调音和静音可能影响其他成员</string>
+    <string name="VoipSyncedVolumeHint">调音和静音将上报 Telegram</string>
+    <string name="VoipResetVolume">恢复跟随</string>
+    <string name="hideChannelStarsReaction">隐藏频道发送 Star 表情回应</string>
+    <string name="confirmStarsReaction">发送 Star 表情回应前确认</string>
+    <string name="starsReactionPremiumRequired">需要 Telegram Premium</string>
+    <string name="confirmSendStarsReactionOne">确定发送 1 个 Star 表情回应吗？</string>
+    <string name="confirmSendStarsReactionMany">确定发送 %1$d 个 Star 表情回应吗？</string>
 </resources>
