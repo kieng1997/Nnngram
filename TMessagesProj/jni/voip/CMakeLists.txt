@@ -23,8 +23,18 @@ foreach(shim
     string(REPLACE "|" ";" shim_parts ${shim})
     list(GET shim_parts 0 shim_link)
     list(GET shim_parts 1 shim_target)
-    if (NOT EXISTS ${WEBRTC_SHIMS}/${shim_link})
-        file(CREATE_LINK ${CMAKE_HOME_DIRECTORY}/${shim_target} ${WEBRTC_SHIMS}/${shim_link} SYMBOLIC)
+    if (CMAKE_HOST_WIN32)
+        # Gradle can follow directory junctions when cleaning the native build tree.
+        set(shim_root "${CMAKE_HOME_DIRECTORY}/${shim_target}")
+        file(GLOB_RECURSE shim_headers CONFIGURE_DEPENDS RELATIVE "${shim_root}"
+            "${shim_root}/*.h" "${shim_root}/*.hpp" "${shim_root}/*.inc")
+        foreach(header IN LISTS shim_headers)
+            # Both include paths must reach the same file for #pragma once.
+            file(GENERATE OUTPUT "${WEBRTC_SHIMS}/${shim_link}/${header}"
+                CONTENT "#include \"${shim_root}/${header}\"\n")
+        endforeach()
+    elseif (NOT EXISTS "${WEBRTC_SHIMS}/${shim_link}")
+        file(CREATE_LINK "${CMAKE_HOME_DIRECTORY}/${shim_target}" "${WEBRTC_SHIMS}/${shim_link}" SYMBOLIC)
     endif()
 endforeach()
 
