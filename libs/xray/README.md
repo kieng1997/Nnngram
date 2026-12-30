@@ -21,9 +21,12 @@ There is no TUN or global VPN.
 | rejected | plugins, UoT, stream ciphers | REALITY, fp, aid≠0, insecure | encryption≠none, other transports/flows, insecure, duplicate/conflicting query params |
 
 Hysteria 2: `hy2://auth@host:443/?sni=example.org#name` or `hysteria2://`.
-Use a single port (default 443), TLS with `h3`, optional `pinSHA256` (hex),
-and optional `obfs=salamander&obfs-password=...`. Port hopping and disabling
-certificate verification (`insecure=1`) are rejected.
+Use TLS with `h3`, optional `pinSHA256` (hex), and optional
+`obfs=salamander&obfs-password=...`. `insecure=1` requires a valid pin, which
+Xray enforces instead of public CA trust. The default port is 443.
+For port hopping use `host:51000/?mport=51001-51050,52000` or
+`host:51001-51050,52000`. Xray randomly selects a port from the list at
+connection time and every 30 seconds; include the base port in `mport` if needed.
 
 VLESS notes (pinned core `v26.12.22`):
 

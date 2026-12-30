@@ -247,7 +247,7 @@
     <string name="XrayProxyServer">Server</string>
     <string name="XrayProxyTransport">Transport</string>
     <string name="XrayProxyTooLong">This proxy link is too long.</string>
-    <string name="XrayProxyInvalid">Invalid or unsupported proxy link. Hysteria 2 requires a single port and certificate verification.</string>
+    <string name="XrayProxyInvalid">Invalid or unsupported proxy link. Hysteria 2 requires a valid certificate fingerprint (pinSHA256) when insecure=1.</string>
     <string name="XrayProxyInfo">Only Telegram messages and media use this proxy. Other app traffic and voice calls are not routed. Supported protocols: Shadowsocks (AEAD and single-PSK 2022), VMess (TCP/WebSocket, optional TLS), VLESS (TCP/WebSocket, TLS, REALITY with vision flow) and Hysteria 2 (QUIC, optional Salamander).</string>
     <string name="XrayProxyLicense">Xray-core license</string>
     <string name="XrayProxyLicenseLoading">Loading…</string>

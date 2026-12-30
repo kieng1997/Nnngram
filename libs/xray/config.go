@@ -52,11 +52,22 @@ func buildOutbound(p *Profile) (map[string]any, error) {
 			"tlsSettings":      tls,
 			"hysteriaSettings": map[string]any{"version": 2, "auth": p.password},
 		}
+		masks := []any{}
 		if p.salamander != "" {
-			stream["finalmask"] = map[string]any{"udp": []any{map[string]any{
+			masks = append(masks, map[string]any{
 				"type":     "salamander",
 				"settings": map[string]any{"password": p.salamander},
-			}}}
+			})
+		}
+		// Xray reverses the mask list and requires the UDP dialer to run first.
+		if p.hopPorts != "" {
+			masks = append(masks, map[string]any{
+				"type":     "udphop",
+				"settings": map[string]any{"mode": "intervalRemote", "remotePorts": p.hopPorts},
+			})
+		}
+		if len(masks) > 0 {
+			stream["finalmask"] = map[string]any{"udp": masks}
 		}
 		return map[string]any{
 			"protocol":       "hysteria",

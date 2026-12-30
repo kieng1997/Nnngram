@@ -20,9 +20,26 @@ func TestParseHysteria2(t *testing.T) {
 	if profile.Protocol() != "hysteria2" || !profile.TLS() || profile.sni != "example.org" {
 		t.Fatal("wrong protocol or TLS settings")
 	}
+	for _, link := range []string{
+		"hy2://test@[::1]:51001-51050,52000/?sni=example.org",
+		"hysteria2://test@example.org:51000?\nsni=example.org&insecure=1&pinSHA256=" + strings.Repeat("ab", 32) +
+			"&mport=51001-51050,52000#node",
+	} {
+		parsed, err := Parse(link)
+		if err != nil || parsed.hopPorts != "51001-51050,52000" {
+			t.Fatalf("port hopping: %v", err)
+		}
+		session, err := startProfile(parsed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		session.Close()
+	}
 	for _, suffix := range []string{
-		":0", ":65536", ":80-90", "?insecure=1", "?pinSHA256=bad", "?sni=a&sni=b",
-		"?obfs=salamander", "?obfs=other", "?obfs-password=p", "?mport=80-90",
+		":0", ":65536", ":90-80", "?insecure=1", "?pinSHA256=bad", "?sni=a&sni=b",
+		"?obfs=salamander", "?obfs=other", "?obfs-password=p", "?mport=90-80",
+		"?mport=", "?mport=0", "?mport=1-65536", "?mport=1,,2", "?mport=1-65535,1-65535",
+		":80-90?mport=91", "?mport=80&mport=90", "?insecure=1&pinSHA256=bad",
 	} {
 		_, err := Parse("hy2://secret@example.org" + suffix)
 		if err == nil || strings.Contains(err.Error(), "secret") {
@@ -63,12 +80,18 @@ func TestSessionHysteria2(t *testing.T) {
 		},
 		"outbounds": freedomOutbound(),
 	})
-	link := fmt.Sprintf("hy2://user:p%%40ss@127.0.0.1:%d/?sni=example.org&pinSHA256=%x",
-		port, sha256.Sum256(cert.Certificate[0]))
-	session, err := Start(link + "&obfs=salamander&obfs-password=test-mask")
-	if err != nil {
-		t.Fatal(err)
+	// Only the hop target listens; ignoring mport must fail even on the first packet.
+	for _, endpoint := range []string{
+		fmt.Sprintf("%d/?", port),
+		fmt.Sprintf("1/?mport=%d-%d&insecure=1&", port, port),
+	} {
+		link := fmt.Sprintf("hy2://user:p%%40ss@127.0.0.1:%ssni=example.org&pinSHA256=%x",
+			endpoint, sha256.Sum256(cert.Certificate[0]))
+		session, err := Start(link + "&obfs=salamander&obfs-password=test-mask")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer session.Close()
+		socksRoundTrip(t, session, echoServer(t))
 	}
-	defer session.Close()
-	socksRoundTrip(t, session, echoServer(t))
 }

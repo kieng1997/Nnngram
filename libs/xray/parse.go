@@ -45,6 +45,7 @@ type Profile struct {
 	protocol    string
 	pinSHA256   string
 	salamander  string // obfuscation password
+	hopPorts    string
 	address     string
 	port        int
 	method      string // shadowsocks cipher, empty for vmess/vless
@@ -106,8 +107,45 @@ func Parse(link string) (*Profile, error) {
 	}
 }
 
+func validHopPorts(ports string) bool {
+	// Xray expands every range into individual ports, including duplicates.
+	remaining := maxPort
+	for item := range strings.SplitSeq(ports, ",") {
+		first, last, ranged := strings.Cut(item, "-")
+		start, err := strconv.ParseUint(first, 10, 16)
+		if err != nil || start == 0 {
+			return false
+		}
+		end := start
+		if ranged {
+			end, err = strconv.ParseUint(last, 10, 16)
+			if err != nil || end < start {
+				return false
+			}
+		}
+		remaining -= int(end - start + 1)
+		if remaining < 0 {
+			return false
+		}
+	}
+	return true
+}
+
 func parseHysteria2(link string) (*Profile, error) {
-	u, err := url.Parse(dropFragment(link))
+	// net/url only accepts one numeric port in the authority.
+	body, rawQuery := splitQuery(dropFragment(link))
+	rawQuery = strings.TrimLeft(rawQuery, "\r\n")
+	if strings.ContainsAny(rawQuery, "\r\n") {
+		return nil, errInvalidLink
+	}
+	var hopPorts string
+	authority := strings.TrimSuffix(body, "/")
+	_, endpoint, _ := strings.Cut(authority, "@")
+	if _, ports, err := net.SplitHostPort(endpoint); err == nil && strings.ContainsAny(ports, "-,") {
+		hopPorts = ports
+		body = strings.TrimSuffix(authority, ports) + ports[:strings.IndexAny(ports, "-,")]
+	}
+	u, err := url.Parse(body)
 	if err != nil || (u.Path != "" && u.Path != "/") {
 		return nil, errInvalidLink
 	}
@@ -126,7 +164,7 @@ func parseHysteria2(link string) (*Profile, error) {
 	if err != nil {
 		return nil, err
 	}
-	query, err := url.ParseQuery(u.RawQuery)
+	query, err := url.ParseQuery(rawQuery)
 	if err != nil {
 		return nil, errInvalidLink
 	}
@@ -135,12 +173,22 @@ func parseHysteria2(link string) (*Profile, error) {
 			return nil, errInvalidLink
 		}
 		switch key {
+		case "mport":
+			if hopPorts != "" || values[0] == "" {
+				return nil, errInvalidLink
+			}
+			hopPorts = values[0]
 		case "sni", "insecure", "allowInsecure", "pinSHA256", "obfs", "obfs-password", "alpn":
 		default:
 			return nil, errUnsupported
 		}
 	}
-	if insecure, err := insecureParam(query.Get("insecure"), query.Get("allowInsecure")); err != nil || insecure {
+	if hopPorts != "" && !validHopPorts(hopPorts) {
+		return nil, errBadPort
+	}
+	// A pinned certificate remains mandatory when the link skips public CA trust.
+	insecure, err := insecureParam(query.Get("insecure"), query.Get("allowInsecure"))
+	if err != nil || (insecure && !query.Has("pinSHA256")) {
 		return nil, errInsecure
 	}
 	if alpn := query.Get("alpn"); alpn != "" && alpn != "h3" {
@@ -175,6 +223,7 @@ func parseHysteria2(link string) (*Profile, error) {
 		sni:        sni,
 		pinSHA256:  pin,
 		salamander: obfsPassword,
+		hopPorts:   hopPorts,
 	}, nil
 }
 

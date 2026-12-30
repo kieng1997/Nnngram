@@ -246,7 +246,7 @@
     <string name="XrayProxyServer">伺服器</string>
     <string name="XrayProxyTransport">傳輸方式</string>
     <string name="XrayProxyTooLong">代理伺服器連結過長。</string>
-    <string name="XrayProxyInvalid">代理伺服器連結無效或不受支援。Hysteria 2 需使用單一連接埠並啟用憑證驗證。</string>
+    <string name="XrayProxyInvalid">代理伺服器連結無效或不受支援。Hysteria 2 使用 insecure=1 時需提供有效的憑證指紋（pinSHA256）。</string>
     <string name="XrayProxyInfo">僅使用 Telegram 連線的訊息與媒體會經過代理；其他應用程式流量與語音通話不會經過代理。支援 Shadowsocks（AEAD 與 2022，2022 目前僅單一 PSK）、VMess（TCP/WebSocket，可選 TLS）、VLESS（TCP/WebSocket、TLS、REALITY 及 vision 流控）與 Hysteria 2（QUIC，可選 Salamander 混淆）。</string>
     <string name="XrayProxyLicense">Xray-core 授權條款</string>
     <string name="XrayProxyLicenseLoading">載入中…</string>
