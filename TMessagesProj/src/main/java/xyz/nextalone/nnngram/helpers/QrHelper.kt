@@ -65,6 +65,7 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.LinkSpanDrawable.LinksTextView
 import xyz.nextalone.nnngram.activity.XrayProxyActivity
 import xyz.nextalone.nnngram.utils.Log
+import xyz.nextalone.nnngram.utils.ProxyLinkAlias
 
 object QrHelper {
     private const val LOGIN_TOKEN_PREFIX = "tg://login?token="
@@ -75,7 +76,8 @@ object QrHelper {
         val trimmed = link.trim()
         return trimmed.startsWith("ss://", ignoreCase = true) ||
             trimmed.startsWith("vmess://", ignoreCase = true) ||
-            trimmed.startsWith("vless://", ignoreCase = true)
+            trimmed.startsWith("vless://", ignoreCase = true) ||
+            ProxyLinkAlias.isHysteria2(trimmed)
     }
 
     @JvmStatic
@@ -87,8 +89,6 @@ object QrHelper {
 
             override fun didFindQr(link: String) {
                 if (!loginRequested) {
-                    // Shadowsocks / VMess links go straight to the Xray editor;
-                    // everything else keeps the previous browser behaviour.
                     if (isXrayLink(link)) {
                         fragment.presentFragment(XrayProxyActivity(link))
                         return

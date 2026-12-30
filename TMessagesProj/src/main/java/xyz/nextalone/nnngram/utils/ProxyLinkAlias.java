@@ -10,7 +10,7 @@ import java.util.Base64;
  * {@code null} so callers can fall back to the endpoint).
  *
  * <ul>
- *   <li>VLESS / Shadowsocks: the {@code #fragment} of the link; literal
+ *   <li>Hysteria 2 / VLESS / Shadowsocks: the {@code #fragment} of the link; literal
  *       {@code +} is preserved and only the fragment is decoded once.</li>
  *   <li>Shadowsocks legacy: the fragment inside the base64 payload.</li>
  *   <li>VMess: the {@code ps} field of the base64 JSON payload.</li>
@@ -21,11 +21,15 @@ public final class ProxyLinkAlias {
     private ProxyLinkAlias() {
     }
 
+    public static boolean isHysteria2(String link) {
+        return startsWith(link, "hy2://") || startsWith(link, "hysteria2://");
+    }
+
     public static String from(String link) {
         if (link == null) {
             return null;
         }
-        if (startsWith(link, "vless://")) {
+        if (startsWith(link, "vless://") || isHysteria2(link)) {
             return fragment(link);
         }
         if (startsWith(link, "ss://")) {

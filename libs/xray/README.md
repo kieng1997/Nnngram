@@ -6,10 +6,9 @@ through the generated `xraybridge` Java package: parse a share link, start a
 core with a loopback SOCKS5 inbound, hand the port and credentials to the
 existing Telegram proxy chain.
 
-Only Shadowsocks (AEAD + 2022), VMess (tcp/ws, optional TLS) and VLESS
-(tcp/ws, TLS, REALITY) are exposed. There is no TUN and no global VPN: the
-core listens on `127.0.0.1` only, with UDP disabled and per-session random
-SOCKS credentials.
+The SOCKS inbound listens on `127.0.0.1` only, with UDP disabled and
+per-session random credentials. Hysteria 2 uses QUIC over UDP to the server.
+There is no TUN or global VPN.
 
 ## Support matrix
 
@@ -20,6 +19,11 @@ SOCKS credentials.
 | security | core-managed (AEAD/2022) | none / TLS | none / TLS / REALITY (tcp only) |
 | flow | — | — | `xtls-rprx-vision` (+`-udp443`) over TLS/REALITY tcp |
 | rejected | plugins, UoT, stream ciphers | REALITY, fp, aid≠0, insecure | encryption≠none, other transports/flows, insecure, duplicate/conflicting query params |
+
+Hysteria 2: `hy2://auth@host:443/?sni=example.org#name` or `hysteria2://`.
+Use a single port (default 443), TLS with `h3`, optional `pinSHA256` (hex),
+and optional `obfs=salamander&obfs-password=...`. Port hopping and disabling
+certificate verification (`insecure=1`) are rejected.
 
 VLESS notes (pinned core `v26.12.22`):
 

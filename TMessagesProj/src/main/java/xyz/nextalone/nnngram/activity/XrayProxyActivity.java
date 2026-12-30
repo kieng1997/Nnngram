@@ -56,7 +56,7 @@ import xraybridge.Profile;
 import xraybridge.Xraybridge;
 
 /**
- * Adds or edits a Shadowsocks / VMess / VLESS proxy handled by the bundled
+ * Adds or edits a proxy handled by the bundled
  * Xray core.
  *
  * <p>The share link is the whole configuration; the Go bridge owns parsing, so
@@ -424,6 +424,7 @@ public class XrayProxyActivity extends BaseFragment {
             final boolean vless = "vless".equals(protocol);
             protocolCell.setTextAndValue(LocaleController.getString(R.string.XrayProxyProtocol),
                     "shadowsocks".equals(protocol) ? "Shadowsocks"
+                            : "hysteria2".equals(protocol) ? "Hysteria 2"
                             : vless ? "VLESS" : "VMess", true);
             serverCell.setTextAndValue(LocaleController.getString(R.string.XrayProxyServer),
                     profile.address() + ":" + profile.port(), true);

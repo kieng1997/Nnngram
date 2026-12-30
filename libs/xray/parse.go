@@ -42,15 +42,17 @@ var (
 
 // Profile is a parsed share link. Every accessor is read-only.
 type Profile struct {
-	protocol    string // "shadowsocks", "vmess" or "vless"
+	protocol    string
+	pinSHA256   string
+	salamander  string // obfuscation password
 	address     string
 	port        int
 	method      string // shadowsocks cipher, empty for vmess/vless
 	password    string
 	uuid        string
 	security    string // vmess scy
-	transport   string // "tcp" or "ws"
-	tls         bool   // TLS (vmess/vless); VLESS REALITY uses reality instead
+	transport   string // tcp, ws or quic
+	tls         bool   // VLESS REALITY uses reality instead
 	reality     bool   // VLESS REALITY
 	sni         string
 	host        string // ws Host header
@@ -81,8 +83,7 @@ func (p *Profile) Security() string {
 	return "none"
 }
 
-// Parse accepts ss:// (SIP002 and legacy base64), vmess:// (base64 JSON) and
-// vless:// links.
+// Parse accepts Shadowsocks, VMess, VLESS and Hysteria 2 share links.
 // Error values never contain the input link, credentials or UUID.
 func Parse(link string) (*Profile, error) {
 	if len(link) > maxLinkLen {
@@ -97,8 +98,84 @@ func Parse(link string) (*Profile, error) {
 	case strings.HasPrefix(link, "vless://"):
 		return parseVLESS(link)
 	default:
+		scheme, _, found := strings.Cut(link, "://")
+		if found && (strings.EqualFold(scheme, "hy2") || strings.EqualFold(scheme, "hysteria2")) {
+			return parseHysteria2(link)
+		}
 		return nil, errUnsupported
 	}
+}
+
+func parseHysteria2(link string) (*Profile, error) {
+	u, err := url.Parse(dropFragment(link))
+	if err != nil || (u.Path != "" && u.Path != "/") {
+		return nil, errInvalidLink
+	}
+	auth := u.User.Username()
+	if password, ok := u.User.Password(); ok {
+		auth += ":" + password
+	}
+	if auth == "" || strings.ContainsAny(auth, "\r\n\x00") {
+		return nil, errInvalidLink
+	}
+	hostPort := u.Host
+	if u.Port() == "" {
+		hostPort += ":443"
+	}
+	host, port, err := splitHostPort(hostPort)
+	if err != nil {
+		return nil, err
+	}
+	query, err := url.ParseQuery(u.RawQuery)
+	if err != nil {
+		return nil, errInvalidLink
+	}
+	for key, values := range query {
+		if len(values) != 1 {
+			return nil, errInvalidLink
+		}
+		switch key {
+		case "sni", "insecure", "allowInsecure", "pinSHA256", "obfs", "obfs-password", "alpn":
+		default:
+			return nil, errUnsupported
+		}
+	}
+	if insecure, err := insecureParam(query.Get("insecure"), query.Get("allowInsecure")); err != nil || insecure {
+		return nil, errInsecure
+	}
+	if alpn := query.Get("alpn"); alpn != "" && alpn != "h3" {
+		return nil, errUnsupported
+	}
+	sni := query.Get("sni")
+	if sni != "" && !validHost(sni) {
+		return nil, errBadHost
+	}
+	pin := query.Get("pinSHA256")
+	if query.Has("pinSHA256") {
+		digest, err := hex.DecodeString(strings.ReplaceAll(pin, ":", ""))
+		if err != nil || len(digest) != 32 {
+			return nil, errInvalidLink
+		}
+	}
+	obfs := query.Get("obfs")
+	if obfs != "" && obfs != "salamander" {
+		return nil, errUnsupported
+	}
+	obfsPassword := query.Get("obfs-password")
+	if (obfs == "salamander") != (obfsPassword != "") {
+		return nil, errInvalidLink
+	}
+	return &Profile{
+		protocol:   "hysteria2",
+		address:    host,
+		port:       port,
+		password:   auth,
+		transport:  "quic",
+		tls:        true,
+		sni:        sni,
+		pinSHA256:  pin,
+		salamander: obfsPassword,
+	}, nil
 }
 
 func parseSS(link string) (*Profile, error) {

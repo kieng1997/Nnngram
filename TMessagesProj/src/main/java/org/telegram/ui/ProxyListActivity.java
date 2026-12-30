@@ -252,6 +252,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         private String xrayLabel(String link) {
             if (link != null) {
+                if (ProxyLinkAlias.isHysteria2(link)) {
+                    return "Hysteria 2";
+                }
                 if (link.regionMatches(true, 0, "vless://", 0, 8)) {
                     return "VLESS";
                 }

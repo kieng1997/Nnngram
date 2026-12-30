@@ -38,6 +38,32 @@ func buildConfig(p *Profile, port int, user, pass string) ([]byte, error) {
 
 func buildOutbound(p *Profile) (map[string]any, error) {
 	switch p.protocol {
+	case "hysteria2":
+		tls := map[string]any{"alpn": []string{"h3"}}
+		if p.sni != "" {
+			tls["serverName"] = p.sni
+		}
+		if p.pinSHA256 != "" {
+			tls["pinnedPeerCertSha256"] = p.pinSHA256
+		}
+		stream := map[string]any{
+			"network":          "hysteria",
+			"security":         "tls",
+			"tlsSettings":      tls,
+			"hysteriaSettings": map[string]any{"version": 2, "auth": p.password},
+		}
+		if p.salamander != "" {
+			stream["finalmask"] = map[string]any{"udp": []any{map[string]any{
+				"type":     "salamander",
+				"settings": map[string]any{"password": p.salamander},
+			}}}
+		}
+		return map[string]any{
+			"protocol":       "hysteria",
+			"settings":       map[string]any{"version": 2, "address": p.address, "port": p.port},
+			"streamSettings": stream,
+			"tag":            "nnn-proxy",
+		}, nil
 	case "shadowsocks":
 		return map[string]any{
 			"protocol": "shadowsocks",
